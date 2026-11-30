@@ -11,7 +11,10 @@ import {
 import type { Pass } from "../core/src/types";
 import { JOBS } from "./jobs";
 import { JobList } from "./JobList";
+import { Footer } from "./Footer";
 import { LabelErrorBoundary } from "./LabelErrorBoundary";
+import { Logo } from "./Logo";
+import { ThemeToggle } from "./ThemeToggle";
 
 type View =
   | { kind: "list" }
@@ -35,12 +38,26 @@ function openStore(): { store: KeyValueStore } | { problem: string } {
   }
 }
 
-function Bar({ children }: { children?: ReactNode }) {
+/**
+ * The row along the top. On the job list it holds only the theme switch (the
+ * page's own header carries the brand); on every other screen it holds the
+ * brand and the way back.
+ */
+function TopBar({ children }: { children?: ReactNode }) {
   return (
-    <nav aria-label="Site" className="app-bar" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, marginBottom: 16 }}>
-      <strong>LabelForge</strong>
-      {children}
-    </nav>
+    <div className="app-top">
+      {children ? (
+        <nav aria-label="Site" className="app-top-nav">
+          <span className="app-brand">
+            <Logo size={28} />
+            <span className="app-brand-text">LabelForge</span>
+          </span>
+          {children}
+        </nav>
+      ) : null}
+      <span className="app-top-spacer" />
+      <ThemeToggle />
+    </div>
   );
 }
 
@@ -62,10 +79,13 @@ export function App({ jobs = JOBS, store: given }: Props) {
   const content = (() => {
     if ("problem" in opened) {
       return (
-        <p role="alert" className="app-problem">
-          LabelForge saves your work in this browser's local storage, and that is not available here ({opened.problem}).
-          Allow site data for this page, or try another browser, and reload.
-        </p>
+        <>
+          <TopBar />
+          <p role="alert" className="app-problem">
+            LabelForge saves your work in this browser's local storage, and that is not available here ({opened.problem}).
+            Allow site data for this page, or try another browser, and reload.
+          </p>
+        </>
       );
     }
     const { store } = opened;
@@ -74,22 +94,25 @@ export function App({ jobs = JOBS, store: given }: Props) {
     switch (view.kind) {
       case "list":
         return (
-          <JobList
-            jobs={jobs}
-            store={store}
-            onLabel={(entry) => setView({ kind: "setup", entry })}
-            onResults={(entry) => setView({ kind: "results", entry })}
-          />
+          <>
+            <TopBar />
+            <JobList
+              jobs={jobs}
+              store={store}
+              onLabel={(entry) => setView({ kind: "setup", entry })}
+              onResults={(entry) => setView({ kind: "results", entry })}
+            />
+          </>
         );
 
       case "setup":
         return (
           <>
-            <Bar>
+            <TopBar>
               <button type="button" onClick={toList}>
                 All jobs
               </button>
-            </Bar>
+            </TopBar>
             <SessionSetup
               job={view.entry.job}
               store={store}
@@ -102,14 +125,14 @@ export function App({ jobs = JOBS, store: given }: Props) {
         const { entry, pass, labelerName } = view;
         return (
           <>
-            <Bar>
+            <TopBar>
               <button type="button" onClick={toList}>
                 All jobs
               </button>
               <button type="button" onClick={() => setView({ kind: "results", entry })}>
                 View results
               </button>
-            </Bar>
+            </TopBar>
             <LabelErrorBoundary
               what={`${entry.job.name}, Pass ${pass}`}
               onBack={toList}
@@ -131,14 +154,14 @@ export function App({ jobs = JOBS, store: given }: Props) {
       case "results":
         return (
           <>
-            <Bar>
+            <TopBar>
               <button type="button" onClick={toList}>
                 All jobs
               </button>
               <button type="button" onClick={() => setView({ kind: "setup", entry: view.entry })}>
                 Label this job
               </button>
-            </Bar>
+            </TopBar>
             <JobDashboard jobs={[view.entry]} store={store} />
           </>
         );
@@ -146,8 +169,14 @@ export function App({ jobs = JOBS, store: given }: Props) {
   })();
 
   return (
-    <main className="app" style={{ maxWidth: 960, margin: "0 auto", padding: 16, fontFamily: "system-ui, sans-serif", lineHeight: 1.45 }}>
-      {content}
-    </main>
+    <div className="app">
+      <a className="app-skip" href="#main">
+        Skip to content
+      </a>
+      <main id="main" className="app-main" tabIndex={-1}>
+        {content}
+      </main>
+      <Footer />
+    </div>
   );
 }

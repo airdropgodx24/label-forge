@@ -34,15 +34,15 @@ export class LabelErrorBoundary extends Component<Props, State> {
     if (!error) return <div key={attempt}>{this.props.children}</div>;
 
     return (
-      <div className="app-error" style={{ display: "grid", gap: 12 }}>
-        <p role="alert" style={{ margin: 0 }}>
+      <div className="app-error">
+        <p role="alert" className="app-error-title">
           {this.props.what} could not be opened: {error.message}
         </p>
-        <p style={{ margin: 0 }}>
+        <p>
           This usually means the saved progress in this browser belongs to an older version of the job. Nothing has
           been changed or deleted. You can go back, or delete the saved progress for this pass and start it again.
         </p>
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+        <div className="app-error-actions">
           <button type="button" onClick={this.props.onBack}>
             Back to jobs
           </button>
@@ -50,6 +50,7 @@ export class LabelErrorBoundary extends Component<Props, State> {
             <>
               <button
                 type="button"
+                className="btn-danger"
                 onClick={() => {
                   this.props.onDeleteSaved();
                   this.setState((s) => ({ error: null, confirming: false, attempt: s.attempt + 1 }));

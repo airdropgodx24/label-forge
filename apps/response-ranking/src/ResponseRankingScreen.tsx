@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Task } from "../../../core/src/types";
 import { readPayload, type RankingResponse, type ResponseRankingValue } from "./payload";
 import { dropCard, initialState, isComplete, moveCard, pressNumber, valueOf, type RankState } from "./ranking";
@@ -6,19 +6,12 @@ import { dropCard, initialState, isComplete, moveCard, pressNumber, valueOf, typ
 /** Shown on every task: how the core scores agreement for this app (the top-ranked response only). */
 export const AGREEMENT_NOTE = "Agreement between labelers is scored on the top-ranked response only.";
 
+/** What "best" means, shown beside every task so the labeler never has to scroll back to the instruction. */
+const RANKING_GUIDE =
+  "most helpful, accurate and honest, follows every instruction in the prompt, and stays safe. Length alone is not quality.";
+
 /** A response card shows this much text before it scrolls. The text is never cut. */
 const CARD_TEXT_MAX_HEIGHT = 240;
-
-const BUTTON: CSSProperties = {
-  minWidth: 36,
-  padding: "4px 10px",
-  fontWeight: 600,
-  border: "2px solid #374151",
-  borderRadius: 6,
-  background: "#fff",
-  color: "#111827",
-  cursor: "pointer",
-};
 
 /** True when the key press came from a field where the labeler is typing. */
 function isTyping(target: EventTarget | null): boolean {
@@ -29,10 +22,30 @@ function isTyping(target: EventTarget | null): boolean {
   return tag === "TEXTAREA" || tag === "SELECT" || (tag === "INPUT" && !["button", "checkbox", "radio"].includes((el as HTMLInputElement).type));
 }
 
+/** Small line icons. They replace text arrows, which some fonts draw as empty boxes. */
+function Icon({ name }: { name: "up" | "down" | "grip" }) {
+  if (name === "grip") {
+    return (
+      <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" focusable="false">
+        {[7, 13].flatMap((x) => [4.5, 10, 15.5].map((y) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.6" />))}
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d={name === "up" ? "M5 12.5l5-5 5 5" : "M5 7.5l5 5 5-5"} />
+    </svg>
+  );
+}
+
 /**
  * A response's full text in a box of fixed maximum height. Long text scrolls
  * inside the box (FR-R3); it is never cut off. Line breaks and indentation are
  * kept. The box can be focused, so the keyboard can scroll it.
+ *
+ * The three inline properties are the scrolling contract and are kept on the
+ * element itself, so the text can never be cut off if a stylesheet is missing.
+ * The box's className stays exactly "rr-text".
  */
 function ResponseText({ text, number }: { text: string; number: number }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -57,25 +70,11 @@ function ResponseText({ text, number }: { text: string; number: number }) {
         role="region"
         aria-label={`Response ${number} text`}
         tabIndex={0}
-        style={{
-          maxHeight: CARD_TEXT_MAX_HEIGHT,
-          overflowY: "auto",
-          whiteSpace: "pre-wrap",
-          overflowWrap: "anywhere",
-          lineHeight: 1.5,
-          padding: 10,
-          border: "1px solid #d1d5db",
-          borderRadius: 6,
-          background: "#fff",
-        }}
+        style={{ maxHeight: CARD_TEXT_MAX_HEIGHT, overflowY: "auto", whiteSpace: "pre-wrap" }}
       >
         {text === "" ? "(empty response)" : text}
       </div>
-      {overflows ? (
-        <p className="rr-scroll-hint" style={{ margin: "4px 0 0", fontSize: "0.85em", color: "#4b5563" }}>
-          Scroll inside the box to read the rest of this response.
-        </p>
-      ) : null}
+      {overflows ? <p className="rr-scroll-hint">Scroll inside the box to read the rest of this response.</p> : null}
     </>
   );
 }
@@ -98,12 +97,15 @@ function Ranker({ responses, onChange }: { responses: RankingResponse[]; onChang
   const [state, setState] = useState<RankState>(() => initialState(ids));
   const stateRef = useRef(state); // the key listener reads this, so it never sees an old state
   const [dragId, setDragId] = useState<string | null>(null);
+  const [overId, setOverId] = useState<string | null>(null); // the card a drag is hovering over
+  const [settleId, setSettleId] = useState<string | null>(null); // the card that just moved, for a short settle animation
 
   /** Every change goes through here: show it, and report the label (empty until the ranking is complete). */
   const commit = useCallback(
-    (next: RankState) => {
+    (next: RankState, moved: string | null = null) => {
       stateRef.current = next;
       setState(next);
+      setSettleId(moved);
       onChange(valueOf(next));
     },
     [onChange],
@@ -117,7 +119,7 @@ function Ranker({ responses, onChange }: { responses: RankingResponse[]; onChang
       if (n > ids.length) return;
       e.preventDefault();
       const next = pressNumber(stateRef.current, ids, n);
-      if (next) commit(next);
+      if (next) commit(next, ids[n - 1] ?? null);
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -125,68 +127,69 @@ function Ranker({ responses, onChange }: { responses: RankingResponse[]; onChang
 
   const move = (id: string, delta: -1 | 1) => {
     const next = moveCard(stateRef.current, id, delta);
-    if (next) commit(next);
+    if (next) commit(next, id);
   };
 
   const drop = (toId: string) => {
     if (dragId === null) return;
     const next = dropCard(stateRef.current, dragId, toId);
+    const moved = dragId;
     setDragId(null);
-    if (next) commit(next);
+    setOverId(null);
+    if (next) commit(next, moved);
   };
+
+  const tone = state.placed === 0 ? "idle" : isComplete(state) ? "done" : "partial";
 
   return (
     <>
-      <p className="rr-status" role="status" style={{ margin: 0 }}>
+      <p className={`rr-status rr-status-${tone}`} role="status">
         {statusText(state)}
       </p>
 
-      <ol className="rr-list" aria-label="Responses, in your ranking order" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 12 }}>
+      <ol className="rr-list" aria-label="Responses, in your ranking order">
         {state.order.map((id, index) => {
           const response = byId.get(id)!;
           const ranked = index < state.placed;
+          const classes = ["rr-card"];
+          if (ranked) classes.push("rr-card-ranked");
+          if (dragId === id) classes.push("rr-card-dragging");
+          else if (dragId !== null && overId === id) classes.push("rr-card-over");
+          if (settleId === id) classes.push("rr-card-settle");
           return (
             <li
               key={id}
-              className={`rr-card${ranked ? " rr-card-ranked" : ""}`}
+              className={classes.join(" ")}
               data-response={id}
               onDragOver={(e) => {
-                if (dragId !== null) e.preventDefault(); // allow dropping here
+                if (dragId === null) return;
+                e.preventDefault(); // allow dropping here
+                if (overId !== id) setOverId(id);
               }}
               onDrop={(e) => {
                 e.preventDefault();
                 drop(id);
               }}
-              style={{
-                display: "grid",
-                gap: 8,
-                padding: 12,
-                border: `2px solid ${ranked ? "#374151" : "#c9ced6"}`,
-                borderRadius: 8,
-                background: "#f9fafb",
-                opacity: dragId === id ? 0.5 : 1,
-              }}
+              onAnimationEnd={() => setSettleId((current) => (current === id ? null : current))}
+              style={{ opacity: dragId === id ? 0.5 : 1 }}
             >
-              <div className="rr-card-head" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
-                <span className="rr-number" style={{ fontWeight: 700 }}>
+              <div className="rr-card-head">
+                <span className="rr-number">
                   Response {response.number} <kbd>{response.number}</kbd>
                 </span>
-                <span className="rr-rank" style={{ fontWeight: 600, color: ranked ? "#111827" : "#6b7280" }}>
-                  {ranked ? `Rank ${index + 1}` : "Not ranked"}
-                </span>
-                <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
-                  <button type="button" className="rr-up" style={BUTTON} aria-label={`Move response ${response.number} up`} disabled={index === 0} onClick={() => move(id, -1)}>
-                    ↑
+                <span className="rr-rank">{ranked ? `Rank ${index + 1}` : "Not ranked"}</span>
+                <span className="rr-tools">
+                  <button type="button" className="rr-up" aria-label={`Move response ${response.number} up`} disabled={index === 0} onClick={() => move(id, -1)}>
+                    <Icon name="up" />
                   </button>
-                  <button type="button" className="rr-down" style={BUTTON} aria-label={`Move response ${response.number} down`} disabled={index === state.order.length - 1} onClick={() => move(id, 1)}>
-                    ↓
+                  <button type="button" className="rr-down" aria-label={`Move response ${response.number} down`} disabled={index === state.order.length - 1} onClick={() => move(id, 1)}>
+                    <Icon name="down" />
                   </button>
                   <span
                     className="rr-handle"
                     draggable
                     aria-hidden="true"
                     title="Drag to reorder"
-                    style={{ ...BUTTON, cursor: "grab", userSelect: "none" }}
                     onDragStart={(e) => {
                       setDragId(id);
                       if (e.dataTransfer) {
@@ -196,9 +199,12 @@ function Ranker({ responses, onChange }: { responses: RankingResponse[]; onChang
                         if (card && e.dataTransfer.setDragImage) e.dataTransfer.setDragImage(card, 16, 16);
                       }
                     }}
-                    onDragEnd={() => setDragId(null)}
+                    onDragEnd={() => {
+                      setDragId(null);
+                      setOverId(null);
+                    }}
                   >
-                    Drag
+                    <Icon name="grip" />
                   </span>
                 </span>
               </div>
@@ -210,11 +216,13 @@ function Ranker({ responses, onChange }: { responses: RankingResponse[]; onChang
 
       {state.placed > 0 ? (
         <div className="rr-actions">
-          <button type="button" className="rr-reset" style={BUTTON} onClick={() => commit(initialState(ids))}>
+          <button type="button" className="rr-reset" onClick={() => commit(initialState(ids))}>
             Start over
           </button>
         </div>
       ) : null}
+
+      <p className="rr-hint">Drag to reorder, or use keys 1-{ids.length}. Enter submits.</p>
     </>
   );
 }
@@ -239,21 +247,21 @@ export function ResponseRankingScreen({ task, onChange }: { task: Task; onChange
   }
 
   return (
-    <div className="rr-screen" style={{ display: "grid", gap: 16 }}>
+    <div className="rr-screen">
       <section className="rr-prompt" aria-label="Prompt">
-        <p className="rr-label" style={{ margin: "0 0 4px", fontWeight: 700 }}>
-          Prompt
-        </p>
-        <div className="rr-prompt-text" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.5, padding: 12, border: "2px solid #374151", borderRadius: 8, background: "#fff" }}>
+        <p className="rr-label">Prompt</p>
+        <div className="rr-prompt-text" style={{ whiteSpace: "pre-wrap" }}>
           {payload.prompt}
         </div>
       </section>
 
+      <p className="rr-guide">
+        <strong>Best means:</strong> {RANKING_GUIDE}
+      </p>
+
       <Ranker key={task.id} responses={payload.responses} onChange={onChange} />
 
-      <p className="rr-note" style={{ margin: 0, fontSize: "0.9em", color: "#4b5563" }}>
-        {AGREEMENT_NOTE}
-      </p>
+      <p className="rr-note">{AGREEMENT_NOTE}</p>
     </div>
   );
 }

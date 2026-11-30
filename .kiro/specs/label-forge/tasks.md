@@ -40,7 +40,7 @@ Core exit check: the core compiles, tests pass, and a dummy task type (a trivial
 
 ## Phase 5: Polish and submission assets (28 to 30 Nov)
 
-- [ ] **T5.1 UI pass.** One design pass on the shell: spacing, contrast, readable type, clear focus states. Both apps inherit it through the shell, which is the point.
+- [x] **T5.1 UI pass.** One design pass on the shell: spacing, contrast, readable type, clear focus states. Both apps inherit it through the shell, which is the point.
 - [ ] **T5.2 Deploy.** Build and deploy to the free static host. Confirm the live URL works from a fresh browser with no local state, and run both sample jobs end to end on the live site.
 - [ ] **T5.3 README.** Write the README: what LabelForge is, the skeleton story, how to run it locally, the shared components list, the export format with one example record per app, the App 2 reuse note, image sources, and the open-source licence note.
 - [ ] **T5.4 `/.kiro` audit.** Confirm the specs, steering, and hooks in `/.kiro` are committed, complete, and honest (they show the real process, including spec changes). Confirm again that `/.kiro` is not gitignored and is visible in the public repo.

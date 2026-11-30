@@ -2,15 +2,16 @@ import { useEffect, useState, type CSSProperties } from "react";
 import type { Task } from "../../../core/src/types";
 import { DEFAULT_INSTRUCTION, readPayload, resolveImageSrc, type ImagePreferenceValue } from "./payload";
 
-/** Both image boxes use these, so A and B always have the same size (FR-I1). */
+/**
+ * The only inline styles left on this screen. Each is a layout rule that must
+ * hold for the screen to meet FR-I1 whatever stylesheet is loaded (A and B at
+ * one consistent size), and the existing tests check them on the element.
+ * Everything else about the look is in the site's stylesheet.
+ */
 const IMAGE_BOX: CSSProperties = {
   width: "100%",
   aspectRatio: "8 / 5",
-  display: "block",
   boxSizing: "border-box",
-  border: "2px solid #c9ced6",
-  borderRadius: 6,
-  background: "#f3f4f6",
   objectFit: "contain",
 };
 
@@ -41,7 +42,7 @@ function ImageBox({ which, src }: { which: "A" | "B"; src: string }) {
         className="ip-placeholder"
         role="img"
         aria-label={`Image ${which} could not be loaded`}
-        style={{ ...IMAGE_BOX, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", padding: 12, color: "#4b5563", borderStyle: "dashed" }}
+        style={IMAGE_BOX}
       >
         Image {which} could not be loaded.
       </div>
@@ -99,27 +100,23 @@ export function ImagePreferenceScreen({
   }
 
   return (
-    <div className="ip-screen" style={{ display: "grid", gap: 16 }}>
-      <p className="ip-instruction" style={{ margin: 0, fontWeight: 600 }}>
-        {payload.instruction || DEFAULT_INSTRUCTION}
-      </p>
+    <div className="ip-screen">
+      <p className="ip-instruction">{payload.instruction || DEFAULT_INSTRUCTION}</p>
 
-      <div className="ip-images" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+      <div className="ip-images" style={{ gridTemplateColumns: "1fr 1fr" }}>
         {(["A", "B"] as const).map((which) => {
           const ref = which === "A" ? payload.imageA : payload.imageB;
           const src = resolveImageSrc(ref, imageBase);
           return (
-            <figure key={`${which}:${src}`} className={`ip-option ip-option-${which}`} style={{ margin: 0, display: "grid", gap: 6 }}>
-              <figcaption className="ip-label" style={{ fontWeight: 700, textAlign: "center" }}>
-                {which}
-              </figcaption>
+            <figure key={`${which}:${src}`} className={`ip-option ip-option-${which}`}>
+              <figcaption className="ip-label">{which}</figcaption>
               <ImageBox which={which} src={src} />
             </figure>
           );
         })}
       </div>
 
-      <div className="ip-choices" role="radiogroup" aria-label="Your pick" style={{ display: "flex", gap: 12, justifyContent: "center" }}>
+      <div className="ip-choices" role="radiogroup" aria-label="Your pick">
         {CHOICES.map((c) => (
           <button
             key={c.value}
@@ -127,22 +124,14 @@ export function ImagePreferenceScreen({
             role="radio"
             aria-checked={picked === c.value}
             className={`ip-choice ip-choice-${c.value}${picked === c.value ? " ip-choice-picked" : ""}`}
-            style={{
-              minWidth: 96,
-              padding: "8px 16px",
-              fontWeight: 600,
-              border: "2px solid #374151",
-              borderRadius: 6,
-              cursor: "pointer",
-              background: picked === c.value ? "#374151" : "#fff",
-              color: picked === c.value ? "#fff" : "#111827",
-            }}
             onClick={() => pick(c.value)}
           >
             {c.label} <kbd>{c.key}</kbd>
           </button>
         ))}
       </div>
+
+      <p className="ip-hint">Use keys 1 to 3 to choose. Enter submits, S skips.</p>
     </div>
   );
 }

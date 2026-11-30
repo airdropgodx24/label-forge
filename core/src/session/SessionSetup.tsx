@@ -60,11 +60,17 @@ export function SessionSetup({ job, store, onStart }: SessionSetupProps) {
           type="text"
           value={name}
           maxLength={MAX_NAME_LENGTH}
+          autoComplete="nickname"
+          aria-describedby="lf-name-help"
+          aria-invalid={problem ? true : undefined}
           onChange={(e) => {
             setName(e.target.value);
             setProblem(null);
           }}
         />
+        <span id="lf-name-help" className="lf-help">
+          A display name only. It tells Pass 1 from Pass 2 and is written into exports. There are no accounts.
+        </span>
       </label>
       <div role="alert">{problem}</div>
       <button type="submit">Start labeling</button>
