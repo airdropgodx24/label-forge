@@ -37,3 +37,14 @@ During the T5.1 polish pass a Kiro agent hook was adopted: `.kiro/hooks/test-on-
 It runs the core tests only, so it guards the one thing this record is about, the core, from app and site edits. The app and site tests still run with `npm test`.
 
 It replaces an earlier `test-core-on-save` hook, added in T2.2, which used the `PostFileSave` trigger. Kiro Web does not run file-save triggers (only Prompt Submit, Agent Stop, Session Start, Pre Tool Use and Post Tool Use), so that hook could never fire in a Web session. It was checked against the docs and replaced, not left alongside. In the IDE and CLI, `PostFileSave` would also work, so the trigger can be switched if the project moves there.
+
+### Kiro CLI task record
+
+Supplied by the project owner, who ran it on their own machine. It is recorded verbatim. The agent did not run it and did not see the raw output.
+
+> CLI task record (run locally on my Windows PC, 30 Nov 2026):
+>
+> - kiro-cli --version → kiro-cli 3.7.1
+> - Command run: kiro-cli chat --v3 --no-interactive --trust-tools=run_command "Run exactly this one shell command from the repository root and change no files: npm run typecheck && npm test. Then print the command's raw output verbatim in a code block, followed by its exit code. Do not summarize or edit the output."
+> - Result: Typecheck (tsc --noEmit) passed. npm test: 535 passed, 23 failed out of 558. All 23 failures are in src/testOnSave.test.ts, which invokes scripts/test-on-save.sh (a bash script) — bash is not available under PowerShell, so those hook tests cannot run on Windows. The full suite passes in Kiro's Linux environment.
+> - git status --short → clean, no files changed.
