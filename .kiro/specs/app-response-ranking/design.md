@@ -48,3 +48,5 @@ Supplied by the project owner, who ran it on their own machine. It is recorded v
 > - Command run: kiro-cli chat --v3 --no-interactive --trust-tools=run_command "Run exactly this one shell command from the repository root and change no files: npm run typecheck && npm test. Then print the command's raw output verbatim in a code block, followed by its exit code. Do not summarize or edit the output."
 > - Result: Typecheck (tsc --noEmit) passed. npm test: 535 passed, 23 failed out of 558. All 23 failures are in src/testOnSave.test.ts, which invokes scripts/test-on-save.sh (a bash script) — bash is not available under PowerShell, so those hook tests cannot run on Windows. The full suite passes in Kiro's Linux environment.
 > - git status --short → clean, no files changed.
+
+Follow-up: the Windows failures above were fixed in commit `888ac09`, which makes the script-running tests in `src/testOnSave.test.ts` skip when `sh` is not available. That fix has not been re-run on Windows yet.
