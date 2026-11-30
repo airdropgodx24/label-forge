@@ -59,7 +59,7 @@ Core exit check: the core compiles, tests pass, and a dummy task type (a trivial
 
 Each core change gets its own small task, so the reuse story stays honest: the apps do not change, and the change is visible here and in `design.md`.
 
-- [ ] **T7.1 Bootstrap confidence interval for kappa (FR-A5).** Add a seeded bootstrap 95% interval to the core scorer: 1000 resamples of the paired labels, a small seeded PRNG (mulberry32, no `Math.random`), percentile interval, unavailable (null) under 10 paired tasks or when fewer than half the resamples have a defined kappa. Surface it as `kappaCi95` in the agreement JSON and as one quiet line under the kappa figure on the dashboard. Unit tests with hand-checkable data. No file under `apps/` changes, and no existing test is rewritten except where a whole-object assertion must now include the new field.
+- [x] **T7.1 Bootstrap confidence interval for kappa (FR-A5).** Add a seeded bootstrap 95% interval to the core scorer: 1000 resamples of the paired labels, a small seeded PRNG (mulberry32, no `Math.random`), percentile interval, unavailable (null) under 10 paired tasks or when fewer than half the resamples have a defined kappa. Surface it as `kappaCi95` in the agreement JSON and as one quiet line under the kappa figure on the dashboard. Unit tests with hand-checkable data. No file under `apps/` changes, and no existing test is rewritten except where a whole-object assertion must now include the new field.
 
 ## Submission checklist (from the prep pack)
 
