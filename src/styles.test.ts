@@ -4,7 +4,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const css = readFileSync(join(root, "src", "styles.css"), "utf8");
+// The parsing below looks for "\n}\n", so read the stylesheet with LF endings. A Windows checkout may have CRLF.
+const css = readFileSync(join(root, "src", "styles.css"), "utf8").replace(/\r\n/g, "\n");
 /** Where the site is deployed. The link-preview tags in index.html must use exactly this address. */
 const SITE = "https://label-forge-kiroween.netlify.app";
 const html = readFileSync(join(root, "index.html"), "utf8");
