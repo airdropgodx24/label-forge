@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Test on save",
+      "trigger": "PostToolUse",
+      "description": "After the agent saves a TypeScript source file under core/, apps/ or src/, run the core unit tests (vitest --run core/). Logs to node_modules/.cache/labelforge/test-on-save.log. Checks only; it cannot block a save.",
+      "matcher": "^(fs_write|fs_append|str_replace)$",
+      "action": {
+        "type": "command",
+        "command": "sh \"$(git rev-parse --show-toplevel 2>/dev/null || echo label-forge)/scripts/test-on-save.sh\"",
+        "timeout": 120
+      }
+    }
+  ]
+}

@@ -11,11 +11,10 @@
 
 **Core files changed during this app's build: 0.**
 
-Counted at task 3 (24 Nov 2026) over everything since the commit before App 2 started (`23b8844`, "Spec: tick App 1 task 3"), committed or not:
+Counted at task 3 (24 Nov 2026) over everything since the commit before App 2 started (`23b8844`, "Spec: tick App 1 task 3"), committed or not. To re-check it later, bound the range to App 2's last commit (`7cb8247`, "Spec: tick App 2 task 3"):
 
 ```
-git diff --name-only 23b8844 -- core                 # nothing
-git ls-files --others --exclude-standard -- core     # nothing
+git diff --name-only 23b8844 7cb8247 -- core         # nothing
 ```
 
 Every file App 2 added or changed is under `apps/response-ranking/`, apart from the spec files in `.kiro/specs/app-response-ranking/`. `package.json`, `package-lock.json` and `tsconfig.json` are also unchanged by this app. The core's own test suite, run in full after each task, still passes untouched.
@@ -27,4 +26,14 @@ No core change was needed. These are the places where the core's shape made the 
 - **The shell lists only its own shortcuts.** It shows Enter and S. The ranking keys (1 to 4) are explained by the screen's status line instead.
 - **Kappa pools the top response ids across tasks.** The core groups labels into categories using `labelsAgree`, and with the top-choice rule a category is a response id such as `r2`. Ids are positions within each task, so kappa treats "r2" in one task and "r2" in another as the same category. Percent agreement is exact; kappa for rankings is an approximation, which is part of the cost of the top-ranked-only simplification and is why the screen and README state the rule.
 
-To check this record later, run the two `git` commands above against the current tree. Any output means a core file has changed since this was written, and this section needs updating.
+## After App 2: the T5.1 polish pass
+
+The count above is for App 2's build and does not change. The visual polish pass (T5.1, commit `1d611fb`) came later and touched four files under `core/`, all presentation components: `JobDashboard.tsx`, `LabelShell.tsx` and `SessionSetup.tsx` changed, and `Avatar.tsx` was added. No logic, scoring, export or queue file changed, and no test under `core/` or the apps was edited. So an unbounded `git diff 23b8844 -- core` now lists those four files. That is the polish pass and not App 2.
+
+## Tooling adopted during the polish pass: test on save
+
+During the T5.1 polish pass a Kiro agent hook was adopted: `.kiro/hooks/test-on-save.json`. It is a `PostToolUse` hook on the file-writing tools (`fs_write`, `fs_append`, `str_replace`). Each time the agent saves a TypeScript file under `core/`, `apps/` or `src/` (tests included), it runs `scripts/test-on-save.sh`, which runs the core unit tests (`vitest --run core/`, about one second). It skips anything else, such as specs, CSS and docs. It records every decision and the test output in `node_modules/.cache/labelforge/test-on-save.log`, which git ignores. A failure exits non-zero and prints the failing tests on stderr. It checks only: it runs after the save and cannot block or undo it.
+
+It runs the core tests only, so it guards the one thing this record is about, the core, from app and site edits. The app and site tests still run with `npm test`.
+
+It replaces an earlier `test-core-on-save` hook, added in T2.2, which used the `PostFileSave` trigger. Kiro Web does not run file-save triggers (only Prompt Submit, Agent Stop, Session Start, Pre Tool Use and Post Tool Use), so that hook could never fire in a Web session. It was checked against the docs and replaced, not left alongside. In the IDE and CLI, `PostFileSave` would also work, so the trigger can be switched if the project moves there.
