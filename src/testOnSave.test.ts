@@ -1,5 +1,5 @@
-import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,6 +8,17 @@ import { afterEach, describe, expect, it } from "vitest";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const script = join(root, "scripts", "test-on-save.sh");
 const hookFile = join(root, ".kiro", "hooks", "test-on-save.json");
+
+/**
+ * The hook script is POSIX sh and the hook runs it with `sh`, so the tests that execute it need an `sh` on
+ * the PATH. A stock Windows machine has none, so those tests skip there (they are reported as skipped, not
+ * failed). The hook only runs in Kiro's Linux environment. Checks that only read files still run everywhere.
+ */
+const hasSh = (() => {
+  const probe = spawnSync("sh", ["-c", "echo ok"], { encoding: "utf8" });
+  return probe.status === 0 && probe.stdout.trim() === "ok";
+})();
+
 const hook = JSON.parse(readFileSync(hookFile, "utf8")) as {
   version: string;
   hooks: Array<{ name: string; trigger: string; matcher: string; description: string; action: { type: string; command: string; timeout?: number } }>;
@@ -37,16 +48,16 @@ describe("the test-on-save hook file", () => {
   it("runs a script that exists and can be run", () => {
     expect(h.action.command).toContain("scripts/test-on-save.sh");
     expect(existsSync(script)).toBe(true);
-    expect(statSync(script).mode & 0o111).not.toBe(0);
+    // Windows has no execute bit to check; the script runs on Linux, where it is checked.
+    if (process.platform !== "win32") expect(statSync(script).mode & 0o111).not.toBe(0);
   });
 
   it("is the only hook in the repo, so a save never starts two test runs", () => {
-    const names = execFileSync("ls", [join(root, ".kiro", "hooks")]).toString().trim().split("\n");
-    expect(names).toEqual(["test-on-save.json"]);
+    expect(readdirSync(join(root, ".kiro", "hooks")).sort()).toEqual(["test-on-save.json"]);
   });
 });
 
-describe("scripts/test-on-save.sh decides from the saved path", () => {
+describe.skipIf(!hasSh)("scripts/test-on-save.sh decides from the saved path", () => {
   const dirs: string[] = [];
   afterEach(() => {
     for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
