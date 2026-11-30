@@ -1,6 +1,6 @@
 import { buildRecords } from "../export";
 import { TaskQueue } from "../queue";
-import type { AgreementReport } from "../scoring";
+import { KAPPA_CI_MIN_TASKS, type AgreementReport } from "../scoring";
 import type { Job, Label, Pass, Task, TaskType } from "../types";
 import { loadSaved } from "./savedSession";
 import type { KeyValueStore } from "./storage";
@@ -130,6 +130,29 @@ export function describeAgreement(
     return `${agreed} Kappa is not defined because every label fell in one category.`;
   }
   return `${agreed} Kappa ${report.kappa.toFixed(2)}, usually read as ${kappaBand(report.kappa)}.`;
+}
+
+/** A number to two places, with -0.00 shown as 0.00 (the same rounding `kappaBand` reads). */
+function twoPlaces(x: number): string {
+  return (Math.round(x * 100) / 100 || 0).toFixed(2);
+}
+
+/**
+ * The one quiet line under the kappa figure (FR-A5), for example
+ * "95% confidence interval: 0.02 to 0.34 (bootstrap, 1000 resamples)".
+ * When the interval is not available it says so and why, because a missing
+ * range would read as a certain number. Null when kappa itself is undefined,
+ * since there is nothing to put a range around.
+ */
+export function describeKappaInterval(report: AgreementReport): string | null {
+  if (report.kappa === null) return null;
+  const ci = report.kappaCi95;
+  if (ci) {
+    return `95% confidence interval: ${twoPlaces(ci.lower)} to ${twoPlaces(ci.upper)} (bootstrap, ${ci.resamples} resamples)`;
+  }
+  return report.totalDoubleLabeled < KAPPA_CI_MIN_TASKS
+    ? `95% confidence interval: not available (needs at least ${KAPPA_CI_MIN_TASKS} tasks labeled in both passes)`
+    : "95% confidence interval: not available (kappa was undefined in too many resamples)";
 }
 
 /** A label value as plain text. Rankings (lists) read best to worst, "r2 > r1 > r3". */

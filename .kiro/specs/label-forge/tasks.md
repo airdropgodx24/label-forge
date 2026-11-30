@@ -55,6 +55,12 @@ Core exit check: the core compiles, tests pass, and a dummy task type (a trivial
 - [ ] **T6.4 Submit on 3 Dec.** Keep 4 Dec as buffer only.
 - [ ] **T6.5 After submitting.** Leave the app live and free until 29 Jan 2027. Do not push breaking changes to the deployed site during judging.
 
+## Phase 7: Core additions after the freeze (own tasks, per the plugin rule)
+
+Each core change gets its own small task, so the reuse story stays honest: the apps do not change, and the change is visible here and in `design.md`.
+
+- [ ] **T7.1 Bootstrap confidence interval for kappa (FR-A5).** Add a seeded bootstrap 95% interval to the core scorer: 1000 resamples of the paired labels, a small seeded PRNG (mulberry32, no `Math.random`), percentile interval, unavailable (null) under 10 paired tasks or when fewer than half the resamples have a defined kappa. Surface it as `kappaCi95` in the agreement JSON and as one quiet line under the kappa figure on the dashboard. Unit tests with hand-checkable data. No file under `apps/` changes, and no existing test is rewritten except where a whole-object assertion must now include the new field.
+
 ## Submission checklist (from the prep pack)
 
 - [ ] Devpost account and registration done; Kiro account in place.

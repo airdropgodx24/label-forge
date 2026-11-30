@@ -1410,6 +1410,12 @@ progress::-moz-progress-bar {
   font-weight: 650;
 }
 
+/* the confidence interval: one quiet line under the kappa band */
+.lf-ci {
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
 /* kappa scale */
 .lf-scale {
   display: grid;

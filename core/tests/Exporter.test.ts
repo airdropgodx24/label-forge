@@ -232,6 +232,7 @@ describe("agreement summary as JSON", () => {
       agreedCount: 1,
       percentAgreement: 50,
       kappa: 0,
+      kappaCi95: null,
       disagreements: [
         {
           taskId: "t2",

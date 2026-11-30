@@ -28,7 +28,7 @@ No core change was needed. These are the places where the core's shape made the 
 
 ## After App 2: the T5.1 polish pass
 
-The count above is for App 2's build and does not change. The visual polish pass (T5.1, commit `1d611fb`) came later and touched four files under `core/`, all presentation components: `JobDashboard.tsx`, `LabelShell.tsx` and `SessionSetup.tsx` changed, and `Avatar.tsx` was added. No logic, scoring, export or queue file changed, and no test under `core/` or the apps was edited. So an unbounded `git diff 23b8844 -- core` now lists those four files. That is the polish pass and not App 2.
+The count above is for App 2's build and does not change. The visual polish pass (T5.1, commit `1d611fb`) came later and touched four files under `core/`, all presentation components: `JobDashboard.tsx`, `LabelShell.tsx` and `SessionSetup.tsx` changed, and `Avatar.tsx` was added. No logic, scoring, export or queue file changed, and no test under `core/` or the apps was edited. So an unbounded `git diff 23b8844 -- core` now lists those four files. That is the polish pass and not App 2. The same command also lists the files of a later core task, the kappa confidence interval (T7.1, see `label-forge/design.md`). Neither changes the count for App 2's own build, which the bounded command above still shows as nothing.
 
 ## Tooling adopted during the polish pass: test on save
 

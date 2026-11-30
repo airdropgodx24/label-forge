@@ -142,6 +142,7 @@ describe("only tasks labeled in both passes count", () => {
       agreedCount: 0,
       percentAgreement: null,
       kappa: null,
+      kappaCi95: null,
       disagreements: [],
     });
   });

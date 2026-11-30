@@ -1,4 +1,5 @@
 import type { Label, TaskType } from "../types";
+import { bootstrapKappaInterval, cohensKappa, type KappaInterval } from "./kappaInterval";
 
 /** A task the two labelers labeled differently, with both labels side by side (FR-A3). */
 export interface Disagreement<V = unknown> {
@@ -20,6 +21,12 @@ export interface AgreementReport<V = unknown> {
    * formula divides 0 by 0).
    */
   kappa: number | null;
+  /**
+   * 95% bootstrap confidence interval for kappa (FR-A5). Null when it is not
+   * available: fewer than 10 double-labeled tasks, kappa undefined, or kappa
+   * undefined in at least half the resamples. Never a guess.
+   */
+  kappaCi95: KappaInterval | null;
   /** In Pass 1 submission order. */
   disagreements: Disagreement<V>[];
 }
@@ -90,6 +97,8 @@ export function scoreAgreement<V>(input: ScoreInput<V>): AgreementReport<V> {
   };
 
   const disagreements: Disagreement<V>[] = [];
+  /** Each task's [Pass 1 category, Pass 2 category], in Pass 1 order. The bootstrap resamples these. */
+  const categoryPairs: Array<[number, number]> = [];
   const counts1: number[] = [];
   const counts2: number[] = [];
   let agreedCount = 0;
@@ -99,6 +108,7 @@ export function scoreAgreement<V>(input: ScoreInput<V>): AgreementReport<V> {
     const classB = classOf(b);
     counts1[classA] = (counts1[classA] ?? 0) + 1;
     counts2[classB] = (counts2[classB] ?? 0) + 1;
+    categoryPairs.push([classA, classB]);
 
     const agree = taskType.labelsAgree(a, b);
     if (agree !== (classA === classB)) {
@@ -112,7 +122,15 @@ export function scoreAgreement<V>(input: ScoreInput<V>): AgreementReport<V> {
   }
 
   if (n === 0) {
-    return { jobId, totalDoubleLabeled: 0, agreedCount: 0, percentAgreement: null, kappa: null, disagreements };
+    return {
+      jobId,
+      totalDoubleLabeled: 0,
+      agreedCount: 0,
+      percentAgreement: null,
+      kappa: null,
+      kappaCi95: null,
+      disagreements,
+    };
   }
 
   const observed = agreedCount / n;
@@ -122,8 +140,9 @@ export function scoreAgreement<V>(input: ScoreInput<V>): AgreementReport<V> {
   for (let k = 0; k < representatives.length; k++) {
     crossProducts += (counts1[k] ?? 0) * (counts2[k] ?? 0);
   }
-  const kappa =
-    crossProducts === n * n ? null : (observed - crossProducts / (n * n)) / (1 - crossProducts / (n * n));
+  const kappa = cohensKappa(n, agreedCount, crossProducts);
+  // Seeded and deterministic: the same labels always give the same interval.
+  const kappaCi95 = kappa === null ? null : bootstrapKappaInterval(categoryPairs);
 
   return {
     jobId,
@@ -131,6 +150,7 @@ export function scoreAgreement<V>(input: ScoreInput<V>): AgreementReport<V> {
     agreedCount,
     percentAgreement: observed * 100,
     kappa,
+    kappaCi95,
     disagreements,
   };
 }

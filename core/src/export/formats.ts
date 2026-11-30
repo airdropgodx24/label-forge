@@ -60,7 +60,10 @@ export function recordsToCsv(records: readonly ExportRecord[]): string {
   );
 }
 
-/** Agreement summary as one JSON document: scores, counts and the disagreement list. */
+/**
+ * Agreement summary as one JSON document: scores, counts and the disagreement list.
+ * `kappaCi95` is `{ lower, upper, resamples }`, or null when the interval is not available.
+ */
 export function summaryToJson(report: AgreementReport, exportedAt: string): string {
   const side = (l: AgreementReport["disagreements"][number]["pass1"]) => ({
     labeler: l.labelerName,
@@ -76,6 +79,7 @@ export function summaryToJson(report: AgreementReport, exportedAt: string): stri
         agreedCount: report.agreedCount,
         percentAgreement: report.percentAgreement,
         kappa: report.kappa,
+        kappaCi95: report.kappaCi95,
         disagreements: report.disagreements.map((d) => ({
           taskId: d.taskId,
           pass1: side(d.pass1),

@@ -43,6 +43,7 @@ Scope rule for everything below: this is a solo build in about a week of Kiro se
 - FR-A2. The core also computes Cohen's kappa for the job. For rankings, two rankings count as agreeing if the top choice matches (documented simplification, stated in the UI and README).
 - FR-A3. A results view lists every disagreement with both labels side by side.
 - FR-A4. The dashboard shows both scores with a one-line plain-English reading (for example, "Labelers agreed on 86 of 100 tasks. Kappa 0.71, usually read as substantial agreement.").
+- FR-A5. The core also reports a 95% bootstrap confidence interval for kappa: 1000 resamples of the paired labels, with a fixed seed so the same labels always give the same interval. It is reported as unavailable, not guessed, when fewer than 10 tasks were labeled in both passes or when kappa is undefined in at least half of the resamples. It appears in the agreement JSON (`kappaCi95`) and as one quiet line under the kappa figure on the dashboard. The plain-English reading in FR-A4 does not change.
 
 ### Export
 - FR-E1. One export action per job produces a JSONL file: one record per labeled task with task ID, task type, payload reference, label, labeler, pass, timestamp, and agreement status (agreed, disagreed, single pass).

@@ -142,6 +142,18 @@ Each app contributes exactly two things: a task screen component and a sample da
 
 **Export flow:** from the dashboard, download JSONL or CSV. Records include agreement status per task so disagreements travel with the data instead of being hidden.
 
+## Kappa confidence interval (T7.1, FR-A5)
+
+A core change made after both apps were built, as its own task. It does not change App 2's recorded count of core files touched during its build (see `app-response-ranking/design.md`). No file under `apps/` changed.
+
+- **Method.** Percentile bootstrap. The paired labels (Pass 1 category, Pass 2 category) are resampled with replacement to the same size, 1000 times. Kappa is computed for each resample with the same formula as the point estimate. The interval is the 2.5th and 97.5th percentiles of the defined kappas, using linear interpolation between neighbouring values (the numpy default).
+- **Deterministic.** A mulberry32 generator with a fixed seed is created for every scoring call, so the same labels always give the same interval. `Math.random` is not used. Different labelers or tasks give different resamples; the same data never does.
+- **Undefined resamples are skipped.** A resample where every label falls in one category has chance agreement 1, so kappa is 0/0. It is left out, not counted as 0.
+- **Unavailable, not guessed.** The interval is `null` when fewer than 10 tasks were labeled in both passes, when the job's own kappa is undefined, or when fewer than half the resamples have a defined kappa. With a defined kappa, one odd label cannot push the undefined share past about 37%, so the "fewer than half" rule can only trigger on very small or lopsided data. It is tested with a scripted random source.
+- **What `resamples` means.** The number of resamples the percentiles were taken from, so it is 1000 minus any skipped. A job with one rare category can show a few fewer than 1000, and the dashboard says so instead of claiming 1000.
+- **Where it shows.** `kappaCi95` (`lower`, `upper`, `resamples`, or `null`) in the agreement JSON, and one quiet line inside the kappa tile on the dashboard. The agreement CSV is unchanged. The plain-English reading and the advice line are unchanged.
+- **Honest limit.** A bootstrap interval from 10 to 30 tasks is wide and rough. That is the point of showing it: a kappa of 0.59 from 25 tasks is not as certain as the single number looks.
+
 ## Risks and mitigations at design level
 
 - **Kappa for rankings is a simplification.** Mitigation: state the top-choice rule in the UI, the README, and this design. Honesty here reads as craft, not weakness.

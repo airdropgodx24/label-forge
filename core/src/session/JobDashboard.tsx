@@ -3,6 +3,7 @@ import { buildExport, buildRecords, downloadFile, recordsToJsonl, type ExportFil
 import type { AgreementReport } from "../scoring";
 import { Avatar } from "./Avatar";
 import {
+  describeKappaInterval,
   formatLabel,
   kappaBand,
   summarizeJob,
@@ -152,12 +153,14 @@ function sampleExportLine(entry: DashboardJob, summary: JobSummary): string | nu
 
 function Scores({ report }: { report: AgreementReport }) {
   const band = report.kappa === null ? "Not defined" : capitalize(kappaBand(report.kappa));
+  const interval = describeKappaInterval(report);
   return (
     <dl className="lf-scores">
       <div className="lf-tile lf-tile-kappa">
         <dt>Cohen&apos;s kappa</dt>
         <dd className="lf-kappa">{report.kappa === null ? "n/a" : report.kappa.toFixed(2)}</dd>
         <dd className="lf-tile-sub">{band}</dd>
+        {interval ? <dd className="lf-ci">{interval}</dd> : null}
       </div>
       <div className="lf-tile">
         <dt>Percent agreement</dt>

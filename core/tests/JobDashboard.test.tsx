@@ -86,6 +86,7 @@ describe("describeAgreement: the one-line reading (FR-A4)", () => {
     agreedCount: 86,
     percentAgreement: 86,
     kappa: 0.71,
+    kappaCi95: null,
     disagreements: [],
     ...over,
   });
