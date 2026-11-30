@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const css = readFileSync(join(root, "src", "styles.css"), "utf8");
+/** Where the site is deployed. The link-preview tags in index.html must use exactly this address. */
+const SITE = "https://label-forge-kiroween.netlify.app";
 const html = readFileSync(join(root, "index.html"), "utf8");
 
 /** The text between the braces of the first block that starts with `selector`. */
@@ -184,13 +186,20 @@ describe("the page's head (title, icon and link previews)", () => {
     expect(meta("property", "og:type")).toBe("website");
     expect(meta("property", "og:title")).toMatch(/LabelForge/);
     expect(meta("property", "og:description")).toBeTruthy();
-    expect(meta("property", "og:url")).toMatch(/^https:\/\//);
-    expect(meta("property", "og:image")).toMatch(/^https:\/\/.+\/og-image\.png$/);
+    expect(meta("property", "og:url")).toBe(`${SITE}/`);
+    expect(meta("property", "og:image")).toBe(`${SITE}/og-image.png`);
     expect(meta("property", "og:image:width")).toBe("1200");
     expect(meta("property", "og:image:height")).toBe("630");
     expect(meta("property", "og:image:alt")).toBeTruthy();
     expect(meta("name", "twitter:card")).toBe("summary_large_image");
     expect(meta("name", "twitter:image")).toBe(meta("property", "og:image"));
+  });
+
+  it("points every absolute URL in the page at the deployed site, and none at the old GitHub Pages address", () => {
+    const urls = [...html.matchAll(/(?:content|href|src)="(https?:\/\/[^"]+)"/g)].map((m) => m[1]!);
+    expect(urls.length).toBeGreaterThanOrEqual(3); // og:url, og:image, twitter:image
+    for (const url of urls) expect(url.startsWith(`${SITE}/`), url).toBe(true);
+    expect(html).not.toContain("github.io");
   });
 
   it("ships a preview image that is really 1200 by 630", () => {
